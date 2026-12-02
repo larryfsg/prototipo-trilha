@@ -1,4 +1,11 @@
-import { FormEvent, ReactNode, useLayoutEffect, useState } from "react"
+import {
+  FormEvent,
+  ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 
 type Role = "aluno" | "professor"
 type Screen = "mural" | "perfil" | "materiais"
@@ -330,13 +337,32 @@ const initialNotices: Notice[] = [
   },
 ]
 
-function Mural({ notices }: { notices: Notice[] }) {
+function Mural({
+  notices,
+  onOpenWeeklyEssay,
+}: {
+  notices: Notice[]
+  onOpenWeeklyEssay: () => void
+}) {
   return (
     <>
       <header className="top-header">
         <div className="header-spacer" />
       </header>
-      <section className="weekly-essay">
+      <section
+        className="weekly-essay"
+        role="button"
+        tabIndex={0}
+        aria-label="Redação da semana: ir para Minhas redações no perfil"
+        onClick={onOpenWeeklyEssay}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault()
+            onOpenWeeklyEssay()
+          }
+        }}
+        style={{ marginTop: 32, cursor: "pointer" }}
+      >
         <div className="essay-label">
           <span>
             <Icon name="pin" size={16} />
@@ -433,8 +459,27 @@ const initialEssays: Essay[] = [
   },
 ]
 
-function Profile({ essays }: { essays: Essay[] }) {
+function Profile({
+  essays,
+  focusEssays = false,
+}: {
+  essays: Essay[]
+  focusEssays?: boolean
+}) {
   const [openEssay, setOpenEssay] = useState(0)
+  const essaysSectionRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!focusEssays) return
+    const frame = requestAnimationFrame(() => {
+      const section = essaysSectionRef.current
+      if (!section) return
+      section.scrollIntoView({ behavior: "smooth", block: "start" })
+      section.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focusEssays])
+
   const studentEssays = essays.filter(
     (essay) =>
       essay.student === "Mariana Souza" && essay.status === "Corrigida",
@@ -470,7 +515,13 @@ function Profile({ essays }: { essays: Essay[] }) {
           </div>
         </div>
       </section>
-      <section className="content-section profile-content">
+      <section
+        className="content-section profile-content"
+        id="minhas-redacoes"
+        ref={essaysSectionRef}
+        tabIndex={-1}
+        style={{ outline: "none", scrollMarginTop: 16 }}
+      >
         <div className="section-title">
           <div>
 
@@ -1380,6 +1431,7 @@ function Platform({
   onLogout: () => void
 }) {
   const [screen, setScreen] = useState<Screen>("mural")
+  const [focusEssays, setFocusEssays] = useState(false)
   const logoutRight = useColumnRight(12)
   return (
     <main className="app-shell" lang="pt-BR" style={{ position: "relative" }}>
@@ -1415,8 +1467,18 @@ function Platform({
         <span>Sair</span>
       </button>
       <div className="app-view">
-        {screen === "mural" && <Mural notices={notices} />}
-        {screen === "perfil" && <Profile essays={essays} />}
+        {screen === "mural" && (
+          <Mural
+            notices={notices}
+            onOpenWeeklyEssay={() => {
+              setFocusEssays(true)
+              setScreen("perfil")
+            }}
+          />
+        )}
+        {screen === "perfil" && (
+          <Profile essays={essays} focusEssays={focusEssays} />
+        )}
         {screen === "materiais" && <Materials materials={materials} />}
       </div>
       <nav className="bottom-nav" aria-label="Navegação principal">
@@ -1424,7 +1486,10 @@ function Platform({
           <button
             key={item.id}
             className={screen === item.id ? "active" : ""}
-            onClick={() => setScreen(item.id)}
+            onClick={() => {
+              setFocusEssays(false)
+              setScreen(item.id)
+            }}
           >
             <Icon name={item.icon} />
             <span>{item.label}</span>
