@@ -1,9 +1,9 @@
-import { FormEvent, ReactNode, useState } from "react"
+import { FormEvent, ReactNode, useLayoutEffect, useState } from "react"
 
 type Role = "aluno" | "professor"
 type Screen = "mural" | "perfil" | "materiais"
 type TeacherScreen = "mural" | "materiais" | "frequencia" | "redacoes"
-type IconName = "home" | "user" | "book" | "arrow" | "clock" | "pin" | "download" | "chevron" | "file" | "check" | "x" | "eye" | "eyeOff" | "plus" | "edit" | "trash"
+type IconName = "home" | "user" | "book" | "arrow" | "clock" | "pin" | "download" | "chevron" | "file" | "check" | "x" | "eye" | "eyeOff" | "plus" | "edit" | "trash" | "logout"
 
 type Notice = {
   id: number
@@ -35,8 +35,38 @@ type PublishedMaterial = {
   file: string
 }
 
+// Distância (em px) da borda direita da tela até a borda direita da coluna do app
+// (a mesma largura da barra de navegação), somada a um espaçamento.
+function useColumnRight(offset: number) {
+  const [right, setRight] = useState(offset)
+  useLayoutEffect(() => {
+    function update() {
+      const nav = document.querySelector(".bottom-nav")
+      if (!nav) return
+      const rect = nav.getBoundingClientRect()
+      setRight(
+        Math.max(
+          offset,
+          document.documentElement.clientWidth - rect.right + offset,
+        ),
+      )
+    }
+    update()
+    window.addEventListener("resize", update)
+    return () => window.removeEventListener("resize", update)
+  }, [offset])
+  return right
+}
+
 function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
+    logout: (
+      <>
+        <path d="M10 17l5-5-5-5" />
+        <path d="M15 12H3" />
+        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+      </>
+    ),
     home: (
       <>
         <path d="m3 10 9-7 9 7" />
@@ -161,7 +191,7 @@ function Login({ onLogin }: { onLogin: (role: Role) => void }) {
   }
 
   return (
-    <main className="auth-shell">
+    <main className="auth-shell" lang="pt-BR">
       <section className="auth-brand">
         <Logo light />
         <div>
@@ -274,8 +304,8 @@ const initialNotices: Notice[] = [
     title: "Simulado geral neste sábado",
     text: "O simulado começa às 8h e terá duração de 5 horas. Não esqueça documento e caneta preta.",
     author: "Coordenação",
-    time: "Hoje, 10:30",
-    color: "orange",
+    time: "14/06/2025, 10:30",
+    color: "blue",
     active: true,
   },
   {
@@ -284,7 +314,7 @@ const initialNotices: Notice[] = [
     title: "Lista de exercícios de Trigonometria",
     text: "A nova lista já está disponível em Materiais. A correção será feita na próxima aula.",
     author: "Prof. Rafael",
-    time: "Ontem, 18:45",
+    time: "13/06/2025, 18:45",
     color: "blue",
     active: true,
   },
@@ -294,8 +324,8 @@ const initialNotices: Notice[] = [
     title: "Mudança de sala",
     text: "A aula de História desta quinta-feira acontecerá na sala 04.",
     author: "Profª. Lúcia",
-    time: "12 jun, 14:20",
-    color: "green",
+    time: "12/06/2025, 14:20",
+    color: "blue",
     active: true,
   },
 ]
@@ -305,9 +335,6 @@ function Mural({ notices }: { notices: Notice[] }) {
     <>
       <header className="top-header">
         <div className="header-spacer" />
-        <button className="avatar" aria-label="Abrir perfil">
-          MS
-        </button>
       </header>
       <section className="weekly-essay">
         <div className="essay-label">
@@ -330,14 +357,14 @@ function Mural({ notices }: { notices: Notice[] }) {
           <div>
             <h2>Avisos</h2>
           </div>
-          
+
         </div>
         <div className="notice-list">
           {notices.map((notice) => (
             <article className="notice-card" key={notice.title}>
-              <div className={`notice-marker ${notice.color}`} />
+              <div className="notice-marker blue" />
               <div className="notice-content">
-                <span className={`notice-type ${notice.color}`}>
+                <span className="notice-type blue">
                   {notice.type}
                 </span>
                 <h3>{notice.title}</h3>
@@ -360,7 +387,7 @@ const initialEssays: Essay[] = [
     id: 1,
     student: "Mariana Souza",
     title: "Caminhos para combater a evasão escolar",
-    date: "08 de junho de 2025",
+    date: "08/06/2025",
     score: "880",
     feedback:
       "Ótima construção argumentativa, com repertório sociocultural pertinente e bem relacionado à tese. A progressão entre os parágrafos está clara e a proposta de intervenção apresenta agente, ação e finalidade. Para avançar ainda mais, trabalhe a variedade de conectivos no terceiro parágrafo e revise duas ocorrências de repetição lexical.",
@@ -370,7 +397,7 @@ const initialEssays: Essay[] = [
     id: 2,
     student: "Mariana Souza",
     title: "O impacto das redes sociais na saúde mental",
-    date: "25 de maio de 2025",
+    date: "25/05/2025",
     score: "840",
     feedback:
       "Seu texto apresenta uma tese clara desde a introdução e desenvolve bons argumentos sobre pressão estética e uso excessivo das plataformas. O repertório foi produtivo, mas poderia ser retomado de forma mais explícita no desenvolvimento. Na proposta de intervenção, detalhe melhor o agente responsável, o meio de execução e o efeito esperado.",
@@ -380,7 +407,7 @@ const initialEssays: Essay[] = [
     id: 3,
     student: "Mariana Souza",
     title: "Desafios do acesso à cultura no Brasil",
-    date: "11 de maio de 2025",
+    date: "11/05/2025",
     score: "920",
     feedback:
       "Excelente progressão de ideias, domínio da norma padrão e escolha cuidadosa de exemplos. Os parágrafos possuem tópicos frasais bem definidos e a conclusão retoma a tese com consistência. Como refinamento, você pode tornar o segundo argumento mais específico, incluindo um dado ou referência histórica que fortaleça a análise.",
@@ -390,7 +417,7 @@ const initialEssays: Essay[] = [
     id: 4,
     student: "Lucas Almeida",
     title: "Caminhos para combater a evasão escolar",
-    date: "08 de junho de 2025",
+    date: "08/06/2025",
     score: "",
     feedback: "",
     status: "Pendente",
@@ -399,7 +426,7 @@ const initialEssays: Essay[] = [
     id: 5,
     student: "Ana Clara Ribeiro",
     title: "Caminhos para combater a evasão escolar",
-    date: "08 de junho de 2025",
+    date: "08/06/2025",
     score: "",
     feedback: "",
     status: "Pendente",
@@ -424,12 +451,12 @@ function Profile({ essays }: { essays: Essay[] }) {
         >
           <div>
             <strong>92%</strong>
-            
+
           </div>
         </div>
         <div className="attendance-copy">
           <h2>Frequência geral</h2>
-          
+
           <p>Você está acima da frequência mínima de 75%.</p>
         </div>
         <div className="attendance-stats">
@@ -446,10 +473,10 @@ function Profile({ essays }: { essays: Essay[] }) {
       <section className="content-section profile-content">
         <div className="section-title">
           <div>
-           
+
             <h2>Minhas redações</h2>
           </div>
-          
+
         </div>
         <div className="essay-history">
           {studentEssays.map((essay, index) => (
@@ -476,9 +503,6 @@ function Profile({ essays }: { essays: Essay[] }) {
                 <div className="feedback">
                   <span>Feedback do corretor</span>
                   <p>“{essay.feedback}”</p>
-                  <button>
-                    Ver correção completa <span>→</span>
-                  </button>
                 </div>
               )}
             </article>
@@ -549,30 +573,11 @@ const subjects = [
 ]
 
 const weeklyMaterials = [
-  {
-    week: "Semana 18",
-    date: "09—15 JUN",
-    current: true,
-    topic: "Funções exponenciais e logarítmicas",
-    files: [
-      "Slides da aula — Logaritmos.pdf",
-      "Lista 06 — Funções.pdf",
-      "Gabarito da lista 05.pdf",
-    ],
-  },
-  {
-    week: "Semana 17",
-    date: "02 JUN - 08 JUN",
-    topic: "Progressões aritméticas e geométricas",
-    files: ["Resumo — PA e PG.pdf", "Lista 05 — Progressões.pdf"],
-  },
-  {
-    week: "Semana 16",
-    date: "26 MAI - 01 JUN",
-    topic: "Função do segundo grau",
-    files: ["Slides — Função quadrática.pdf", "Lista de revisão.pdf"],
-  },
+  { week: "Semana 18", date: "09/06/2025 a 15/06/2025", current: true },
+  { week: "Semana 17", date: "02/06/2025 a 08/06/2025", current: false },
+  { week: "Semana 16", date: "26/05/2025 a 01/06/2025", current: false },
 ]
+
 
 function SubjectDetail({
   subject,
@@ -612,16 +617,11 @@ function SubjectDetail({
           </div>
         </div>
         <div className="week-list">
-          {weeklyMaterials.map((item) => {
-            const subjectMaterials = teacher
-              ? materials.filter(
-                  (material) =>
-                    material.subject === subject.name && material.week === item.week,
-                )
-              : []
-            const files = teacher
-              ? subjectMaterials.map((material) => material.file || material.title)
-              : item.files
+          {weeklyMaterials.map((item, index) => {
+            const subjectMaterials = materials.filter(
+              (material) =>
+                material.subject === subject.name && material.week === item.week,
+            )
 
             return (
               <article
@@ -635,9 +635,11 @@ function SubjectDetail({
                   </div>
                   {item.current && <b>Agora</b>}
                 </header>
-                <p>{item.topic}</p>
+                <p>{subject.topic}</p>
                 <div className="file-list">
-                  {teacher
+                  {subjectMaterials.length === 0 ? (
+                    <p className="material-empty-state" style={{ margin: 0, padding: "16px 0 10px", lineHeight: 1.5 }}>Sem material para esta semana</p>
+                  ) : teacher
                     ? subjectMaterials.map((material) => (
                         <div className="material-file-row editable" key={material.id}>
                           <button>
@@ -670,15 +672,15 @@ function SubjectDetail({
                           </div>
                         </div>
                       ))
-                    : files.map((file) => (
-                        <div className="material-file-row" key={file}>
+                    : subjectMaterials.map((material) => (
+                        <div className="material-file-row" key={material.id}>
                           <button>
                             <span className="file-icon">
                               <Icon name="file" size={20} />
                             </span>
                             <span>
-                              {file}
-                              <small>PDF · Material de aula</small>
+                              {material.title}
+                              <small>{material.file} · Material de aula</small>
                             </span>
                             <Icon name="download" size={20} />
                           </button>
@@ -720,17 +722,17 @@ function Materials({
   return (
     <>
       <header className="simple-header materials-header">
-        
+
         <h1>Semana 18</h1>
-        <span>09 a 15 de junho</span>
+        <span>09/06/2025 a 15/06/2025</span>
       </header>
       <section className="content-section materials-content">
         <div className="section-title">
           <div>
-           
+
             <h2>Materiais</h2>
           </div>
-         
+
         </div>
         <div className="subject-grid">
           {subjects.map((item) => (
@@ -740,7 +742,7 @@ function Materials({
               onClick={() => setSubject(item)}
               style={{ "--subject": item.color } as React.CSSProperties}
             >
-             
+
               <span className="subject-text">
                 <small>{item.teacher}</small>
                 <strong>{item.name}</strong>
@@ -814,6 +816,7 @@ function TeacherMural({
   setNotices: React.Dispatch<React.SetStateAction<Notice[]>>;
 }) {
   const [editing, setEditing] = useState<Notice | null | "new">(null)
+  const addRight = useColumnRight(24)
 
   function saveNotice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -823,14 +826,17 @@ function TeacherMural({
       text: String(data.get("description")),
       type: String(data.get("category")),
     }
+    // A data de expiração vem como AAAA-MM-DD; exibimos como DD/MM/AAAA
+    const [year, month, day] = String(data.get("expiration")).split("-")
+    const expirationDate = `${day}/${month}/${year}`
     if (editing === "new") {
       setNotices((items) => [
         {
           id: Date.now(),
           ...values,
-          author: "Você",
-          time: "Agora",
-          color: values.type === "Atividade" ? "blue" : "green",
+          author: "João",
+          time: expirationDate,
+          color: "blue",
           active: true,
         },
         ...items,
@@ -849,10 +855,9 @@ function TeacherMural({
     <>
       <header className="teacher-header">
         <div>
-          
+
           <h1>Mural</h1>
         </div>
-        <span className="teacher-avatar">PR</span>
       </header>
       <section className="weekly-essay">
         <div className="essay-label">
@@ -870,18 +875,18 @@ function TeacherMural({
       <section className="content-section teacher-content">
         <div className="section-title">
           <div>
-            
+
             <h2>Avisos</h2>
           </div>
-          
+
         </div>
         <div className="notice-list">
           {notices.map((notice) => (
             <article className="notice-card teacher-notice" key={notice.id}>
-              <div className={`notice-marker ${notice.color}`} />
+              <div className="notice-marker blue" />
               <div className="notice-content">
                 <div className="card-topline">
-                  <span className={`notice-type ${notice.color}`}>
+                  <span className="notice-type blue">
                     {notice.type}
                   </span>
                   <span
@@ -924,8 +929,25 @@ function TeacherMural({
       </section>
       <button
         className="floating-action"
+        type="button"
+        title="Adicionar aviso"
         onClick={() => setEditing("new")}
         aria-label="Adicionar aviso"
+        style={{
+          position: "fixed",
+          right: addRight,
+          bottom: 92,
+          zIndex: 900,
+          width: 56,
+          height: 56,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: "50%",
+          border: 0,
+          cursor: "pointer",
+          boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+        }}
       >
         <Icon name="plus" size={28} />
       </button>
@@ -1014,6 +1036,7 @@ function TeacherMaterials({
   setMaterials: React.Dispatch<React.SetStateAction<PublishedMaterial[]>>;
 }) {
   const [editing, setEditing] = useState<PublishedMaterial | null | "new">(null)
+  const addRight = useColumnRight(24)
 
   function saveMaterial(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -1052,8 +1075,25 @@ function TeacherMaterials({
       />
       <button
         className="floating-action"
+        type="button"
+        title="Adicionar material"
         onClick={() => setEditing("new")}
         aria-label="Adicionar material"
+        style={{
+          position: "fixed",
+          right: addRight,
+          bottom: 92,
+          zIndex: 900,
+          width: 56,
+          height: 56,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: "50%",
+          border: 0,
+          cursor: "pointer",
+          boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+        }}
       >
         <Icon name="plus" size={28} />
       </button>
@@ -1138,6 +1178,7 @@ const enrolledStudents = [
 function Attendance() {
   const [absent, setAbsent] = useState<string[]>([])
   const [saved, setSaved] = useState(false)
+  const [discipline, setDiscipline] = useState("Matemática")
   function toggle(name: string) {
     setSaved(false)
     setAbsent((items) =>
@@ -1150,16 +1191,21 @@ function Attendance() {
     <>
       <header className="teacher-header">
         <div>
-          
+
           <h1>Registro de Frequência</h1>
         </div>
-        <span className="teacher-avatar">PR</span>
       </header>
       <section className="content-section attendance-page">
         <div className="filter-card">
           <label>
             Disciplina
-            <select>
+            <select
+              value={discipline}
+              onChange={(event) => {
+                setDiscipline(event.target.value)
+                setSaved(false)
+              }}
+            >
               <option>Matemática</option>
               <option>Português</option>
               <option>Literatura</option>
@@ -1167,7 +1213,11 @@ function Attendance() {
           </label>
           <label>
             Data da aula
-            <input type="date" defaultValue="2025-06-18" />
+            <input
+              type="date"
+              defaultValue="2025-06-18"
+              onChange={() => setSaved(false)}
+            />
           </label>
         </div>
         <div className="student-list">
@@ -1234,18 +1284,18 @@ function TeacherEssays({
     <>
       <header className="teacher-header">
         <div>
-          
+
           <h1>Redações</h1>
         </div>
-        
+
       </header>
       <section className="content-section teacher-content">
         <div className="section-title">
           <div>
-           
+
             <h2>Textos enviados</h2>
           </div>
-          
+
         </div>
         <div className="submission-list">
           {essays.map((essay) => (
@@ -1318,14 +1368,56 @@ const navItems: { id: Screen; label: string; icon: IconName }[] = [
   { id: "materiais", label: "Materiais", icon: "book" },
 ]
 
-function Platform({ notices, essays }: { notices: Notice[]; essays: Essay[] }) {
+function Platform({
+  notices,
+  essays,
+  materials,
+  onLogout,
+}: {
+  notices: Notice[]
+  essays: Essay[]
+  materials: PublishedMaterial[]
+  onLogout: () => void
+}) {
   const [screen, setScreen] = useState<Screen>("mural")
+  const logoutRight = useColumnRight(12)
   return (
-    <main className="app-shell">
+    <main className="app-shell" lang="pt-BR" style={{ position: "relative" }}>
+      <button
+        className="header-logout"
+        type="button"
+        onClick={onLogout}
+        aria-label="Sair"
+        style={{
+          position: "absolute",
+          top: 12,
+          right: logoutRight,
+          zIndex: 1000,
+          width: 56,
+          height: 56,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 2,
+          padding: 0,
+          border: 0,
+          borderRadius: "50%",
+          background: "#17335f",
+          color: "#ffffff",
+          fontSize: 12,
+          fontWeight: 600,
+          boxShadow: "0 2px 8px rgba(0,0,0,0.14)",
+          cursor: "pointer",
+        }}
+      >
+        <Icon name="logout" size={20} />
+        <span>Sair</span>
+      </button>
       <div className="app-view">
         {screen === "mural" && <Mural notices={notices} />}
         {screen === "perfil" && <Profile essays={essays} />}
-        {screen === "materiais" && <Materials />}
+        {screen === "materiais" && <Materials materials={materials} />}
       </div>
       <nav className="bottom-nav" aria-label="Navegação principal">
         {navItems.map((item) => (
@@ -1357,6 +1449,7 @@ function TeacherPlatform({
   setEssays,
   materials,
   setMaterials,
+  onLogout,
 }: {
   notices: Notice[]
   setNotices: React.Dispatch<React.SetStateAction<Notice[]>>
@@ -1364,10 +1457,43 @@ function TeacherPlatform({
   setEssays: React.Dispatch<React.SetStateAction<Essay[]>>
   materials: PublishedMaterial[];
   setMaterials: React.Dispatch<React.SetStateAction<PublishedMaterial[]>>;
+  onLogout: () => void
 }) {
   const [screen, setScreen] = useState<TeacherScreen>("mural")
+  const logoutRight = useColumnRight(12)
   return (
-    <main className="app-shell">
+    <main className="app-shell" lang="pt-BR" style={{ position: "relative" }}>
+      <button
+        className="header-logout"
+        type="button"
+        onClick={onLogout}
+        aria-label="Sair"
+        style={{
+          position: "absolute",
+          top: 12,
+          right: logoutRight,
+          zIndex: 1000,
+          width: 56,
+          height: 56,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 2,
+          padding: 0,
+          border: 0,
+          borderRadius: "50%",
+          background: "#17335f",
+          color: "#ffffff",
+          fontSize: 12,
+          fontWeight: 600,
+          boxShadow: "0 2px 8px rgba(0,0,0,0.14)",
+          cursor: "pointer",
+        }}
+      >
+        <Icon name="logout" size={20} />
+        <span>Sair</span>
+      </button>
       <div className="app-view">
         {screen === "mural" && (
           <TeacherMural notices={notices} setNotices={setNotices} />
@@ -1419,7 +1545,8 @@ export default function App() {
         setEssays={setEssays}
         materials={materials}
         setMaterials={setMaterials}
+        onLogout={() => setRole(null)}
       />
     )
-  return <Platform notices={notices} essays={essays} />
+  return <Platform notices={notices} essays={essays} materials={materials} onLogout={() => setRole(null)} />
 }
